@@ -45,6 +45,12 @@ def _load_twoda_from_kaitai(data: bytes) -> TwoDA:
         msg = "The 2DA column header section is invalid."
         raise ValueError(msg)
     parsed = Twoda(column_tab_count, KaitaiStream(BytesIO(data)))
+    if not parsed._io.is_eof():  # noqa: SLF001
+        # The uint16 cell data size field is advisory: the game, xoreos, reone and the legacy reader below ignore it,
+        # and some tools store 0 (or too small a value) for a fully populated table. Slicing the string table by it
+        # would read every cell as "" (or truncate it), so let the legacy reader, which does not use it, load the file.
+        msg = "The 2DA cell data size field is smaller than the cell data that follows it."
+        raise ValueError(msg)
     twoda = TwoDA()
     columns = [h for h in parsed.column_headers_raw.split("\t") if h]
     for header in columns:
